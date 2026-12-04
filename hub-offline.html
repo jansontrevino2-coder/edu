@@ -228,6 +228,16 @@ header {
     animation: spin .8s linear infinite;
 }
 
+
+/* LIBRARY TABS */
+.library-tabs{width:100%;max-width:1400px;margin:0 auto 16px;padding:0 20px;display:flex;gap:8px}
+.library-tab{padding:9px 15px;border:1px solid var(--border);border-radius:9px;color:var(--muted);background:var(--surface);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.library-tab:hover{color:white;background:var(--surface-hover)}
+.library-tab.active{color:white;border-color:var(--accent);background:#241b38}
+.favorite-btn{position:absolute;top:9px;right:9px;z-index:2;width:36px;height:36px;border:1px solid #ffffff26;border-radius:9px;color:white;background:#111117e8;font-size:21px;line-height:1;cursor:pointer}
+.favorite-btn.is-favorite{color:#fbbf24}
+.favorite-btn:hover{transform:scale(1.06)}
+
 /* GRID */
 
 #game-grid {
@@ -580,6 +590,10 @@ header {
         padding: 0 12px;
     }
 
+    .library-tabs {
+        padding: 0 12px;
+    }
+
     #game-grid {
         padding: 0 12px 35px;
 
@@ -691,6 +705,11 @@ header {
 </section>
 
 
+<nav class="library-tabs" aria-label="Game library">
+    <button class="library-tab active" id="all-games-tab" type="button" aria-pressed="true">🎮 All Games</button>
+    <button class="library-tab" id="favorites-tab" type="button" aria-pressed="false">⭐ Favorites <span id="favorites-count"></span></button>
+</nav>
+
 <main id="game-grid"></main>
 
 
@@ -761,6 +780,52 @@ const VERCEL_BASE_URL =
 
 
 let allGames = [];
+let activeTab = "all";
+let favoriteIds = loadFavoriteIds();
+
+function gameKey(game) {
+    return String(game.url || game.name);
+}
+function loadFavoriteIds() {
+    try {
+        const stored = JSON.parse(localStorage.getItem("universalgms-favorites") || "[]");
+        return new Set(Array.isArray(stored) ? stored.map(String) : []);
+    } catch (error) {
+        console.warn("Could not read favorites:", error);
+        return new Set();
+    }
+}
+function saveFavoriteIds() {
+    try {
+        localStorage.setItem("universalgms-favorites", JSON.stringify([...favoriteIds]));
+    } catch (error) {
+        console.warn("Could not save favorites:", error);
+    }
+}
+function updateFavoritesCount() {
+    const count = document.getElementById("favorites-count");
+    if (count) count.textContent = favoriteIds.size ? `(${favoriteIds.size})` : "";
+}
+function renderCurrentGames() {
+    const query = document.getElementById("search").value.trim().toLowerCase();
+    const source = activeTab === "favorites"
+        ? allGames.filter(game => favoriteIds.has(gameKey(game)))
+        : allGames;
+    const filtered = source.filter(game => game.name.toLowerCase().includes(query));
+    renderGames(filtered);
+    updateGameCount(filtered.length, Boolean(query) || activeTab === "favorites");
+    const heading = document.querySelector(".library-title");
+    if (heading) heading.textContent = activeTab === "favorites" ? "Favorites" : "Games";
+}
+function toggleFavorite(game) {
+    const key = gameKey(game);
+    if (favoriteIds.has(key)) favoriteIds.delete(key);
+    else favoriteIds.add(key);
+    saveFavoriteIds();
+    updateFavoritesCount();
+    renderCurrentGames();
+}
+
 
 
 /* STATUS */
@@ -1041,7 +1106,8 @@ async function loadGames() {
         );
 
 
-        renderGames(allGames);
+        updateFavoritesCount();
+        renderCurrentGames();
 
     } catch (error) {
 
@@ -1114,6 +1180,20 @@ function createGameCard(game) {
 
     coverContainer.className =
         "cover-container";
+        const favoriteButton = document.createElement("button");
+        favoriteButton.type = "button";
+        favoriteButton.className = "favorite-btn";
+        const isFavorite = favoriteIds.has(gameKey(game));
+        favoriteButton.textContent = isFavorite ? "★" : "☆";
+        favoriteButton.classList.toggle("is-favorite", isFavorite);
+        favoriteButton.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
+        favoriteButton.setAttribute("aria-pressed", String(isFavorite));
+        favoriteButton.addEventListener("click", function (event) {
+            event.stopPropagation();
+            toggleFavorite(game);
+        });
+        coverContainer.appendChild(favoriteButton);
+
 
 
     const fallback =
@@ -1268,19 +1348,20 @@ function renderGames(games) {
 
     if (games.length === 0) {
 
+        const isFavorites = activeTab === "favorites";
         grid.innerHTML = `
             <div class="empty-message">
 
                 <div class="empty-icon">
-                    🎮
+                    ${isFavorites ? "⭐" : "🎮"}
                 </div>
 
                 <div class="empty-title">
-                    No games found
+                    ${isFavorites ? "No favorites yet" : "No games found"}
                 </div>
 
                 <div class="empty-description">
-                    Try a different search.
+                    ${isFavorites ? "Select the star on any game to save it here." : "Try a different search."}
                 </div>
 
             </div>
@@ -1484,40 +1565,28 @@ async function fullscreenGame() {
 
 
 /* SEARCH */
+document.getElementById("search").addEventListener("input", renderCurrentGames);
 
-document
-    .getElementById("search")
-    .addEventListener(
-        "input",
-        function (event) {
+/* LIBRARY TABS */
+document.getElementById("all-games-tab").addEventListener("click", function () {
+    activeTab = "all";
+    this.classList.add("active");
+    this.setAttribute("aria-pressed", "true");
+    const favoritesTab = document.getElementById("favorites-tab");
+    favoritesTab.classList.remove("active");
+    favoritesTab.setAttribute("aria-pressed", "false");
+    renderCurrentGames();
+});
 
-            const query =
-                event.target.value
-                    .trim()
-                    .toLowerCase();
-
-
-            const filtered =
-                allGames.filter(
-                    game =>
-                        game.name
-                            .toLowerCase()
-                            .includes(query)
-                );
-
-
-            renderGames(
-                filtered
-            );
-
-
-            updateGameCount(
-                filtered.length,
-                Boolean(query)
-            );
-
-        }
-    );
+document.getElementById("favorites-tab").addEventListener("click", function () {
+    activeTab = "favorites";
+    this.classList.add("active");
+    this.setAttribute("aria-pressed", "true");
+    const allTab = document.getElementById("all-games-tab");
+    allTab.classList.remove("active");
+    allTab.setAttribute("aria-pressed", "false");
+    renderCurrentGames();
+});
 
 
 /* BUTTONS */
