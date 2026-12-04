@@ -79,28 +79,1221 @@ header {
 
 /* SEARCH */
 
-document
-    .getElementById("search")
-    .addEventListener("input", function (event) {
-        const query = event.target.value.trim().toLowerCase();
-        const sourceGames = activeTab === "favorites"
-            ? allGames.filter(game => favoriteIds.has(getGameId(game)))
-            : allGames;
+.controls {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+}
 
-        const filtered = sourceGames.filter(game =>
-            game.name.toLowerCase().includes(query)
+.search-container {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+}
+
+.search-icon {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    transform: translateY(-50%);
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+#search {
+    width: 100%;
+    height: 48px;
+    padding: 0 46px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    outline: none;
+    color: white;
+    font-size: 14px;
+    background: var(--surface);
+    transition:
+        border-color 0.15s ease,
+        background 0.15s ease;
+}
+
+#search::placeholder {
+    color: #696977;
+}
+
+#search:hover {
+    background: #181820;
+}
+
+#search:focus {
+    border-color: var(--accent);
+}
+
+/* LIBRARY HEADER */
+
+.library-header {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto 18px;
+    padding: 0 20px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.library-title-section {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.library-icon {
+    width: 38px;
+    height: 38px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 10px;
+
+    color: #c4b5fd;
+    background: #1c1728;
+}
+
+.library-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.library-description {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* STATUS */
+
+#status {
+    min-height: 32px;
+
+    display: inline-flex;
+    align-items: center;
+
+    padding: 6px 11px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    color: var(--muted);
+    font-size: 12px;
+
+    background: var(--surface);
+    white-space: nowrap;
+}
+
+.loading-ring {
+    width: 13px;
+    height: 13px;
+    margin-right: 7px;
+
+    display: inline-block;
+
+    border: 2px solid #343442;
+    border-top-color: var(--accent);
+
+    border-radius: 50%;
+
+    animation: spin 0.8s linear infinite;
+}
+
+
+/* LIBRARY TABS */
+.library-tabs {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto 16px;
+    padding: 0 20px;
+    display: flex;
+    gap: 8px;
+}
+.library-tab {
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--muted);
+    background: var(--surface);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.library-tab:hover { color: white; background: var(--surface-hover); }
+.library-tab.active {
+    color: white;
+    border-color: var(--accent);
+    background: #241b38;
+}
+.favorite-btn {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #ffffff26;
+    border-radius: 9px;
+    color: white;
+    background: #111117d9;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+.favorite-btn.is-favorite { color: #fbbf24; }
+.favorite-btn:hover { transform: scale(1.06); }
+
+/* GRID */
+
+#game-grid {
+    width: 100%;
+    max-width: 1400px;
+
+    margin: 0 auto;
+    padding: 0 20px 50px;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(180px, 1fr));
+
+    gap: 14px;
+}
+
+/* GAME CARD */
+
+.game-card {
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    overflow: hidden;
+
+    border: 1px solid var(--border);
+    border-radius: 13px;
+
+    background: var(--surface);
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.game-card:hover {
+    transform: translateY(-3px);
+    border-color: #3b3550;
+    background: var(--surface-hover);
+}
+
+/* COVER */
+
+.cover-container {
+    position: relative;
+
+    width: 100%;
+    aspect-ratio: 1 / 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    background: #101016;
+}
+
+.game-cover {
+    width: 100%;
+    height: 100%;
+
+    padding: 12px;
+
+    object-fit: contain;
+
+    transition: transform 0.2s ease;
+}
+
+.game-card:hover .game-cover {
+    transform: scale(1.025);
+}
+
+.cover-fallback {
+    width: 100%;
+    height: 100%;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    color: #8b5cf6;
+    font-size: 2.7rem;
+}
+
+/* No visual overlay */
+.cover-overlay {
+    display: none;
+}
+
+/* INFO */
+
+.game-info {
+    flex: 1;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 11px;
+}
+
+.game-title {
+    width: 100%;
+
+    margin-bottom: 10px;
+
+    overflow: hidden;
+
+    color: var(--text);
+
+    font-size: 13px;
+    font-weight: 600;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* PLAY */
+
+.play-btn {
+    width: 100%;
+    margin-top: auto;
+
+    padding: 9px 12px;
+
+    border: 0;
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    color: white;
+
+    font-size: 12px;
+    font-weight: 650;
+
+    background: var(--accent);
+
+    transition:
+        background 0.15s ease,
+        transform 0.15s ease;
+}
+
+.play-btn:hover {
+    background: var(--accent-hover);
+}
+
+.play-btn:active {
+    transform: scale(0.98);
+}
+
+/* EMPTY / ERROR */
+
+.empty-message {
+    grid-column: 1 / -1;
+
+    min-height: 300px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+
+    padding: 50px 20px;
+
+    text-align: center;
+    color: var(--muted);
+}
+
+.empty-icon {
+    margin-bottom: 12px;
+    font-size: 40px;
+}
+
+.empty-title {
+    margin-bottom: 6px;
+
+    color: white;
+
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.empty-description {
+    max-width: 450px;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* PLAYER */
+
+#player-container {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+
+    display: none;
+    flex-direction: column;
+
+    width: 100%;
+    height: 100%;
+
+    background: #000;
+}
+
+.player-bar {
+    min-height: 58px;
+
+    padding: 9px 12px;
+
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+
+    border-bottom: 1px solid var(--border);
+
+    background: #111117;
+}
+
+.player-brand {
+    margin-right: auto;
+
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.player-brand-name {
+    color: #c4b5fd;
+}
+
+.player-game-name {
+    max-width: 340px;
+
+    overflow: hidden;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.player-btn {
+    padding: 9px 13px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    color: white;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    background: #1a1a23;
+
+    transition: background 0.15s ease;
+}
+
+.player-btn:hover {
+    background: #252532;
+}
+
+#game-frame {
+    flex: 1;
+
+    width: 100%;
+    height: 100%;
+
+    border: none;
+
+    background: black;
+}
+
+/* ANIMATION */
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* SCROLLBAR */
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #292934;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #383846;
+}
+
+/* MOBILE */
+
+@media (max-width: 760px) {
+
+    .library-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .player-game-name {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+
+    header {
+        padding: 32px 12px 25px;
+    }
+
+    .logo {
+        font-size: 2.2rem;
+    }
+
+    .logo-icon {
+        font-size: 1.9rem;
+    }
+
+    .library-header {
+        padding: 0 12px;
+    }
+
+    .library-tabs {
+        padding: 0 12px;
+    }
+
+    #game-grid {
+        padding: 0 12px 35px;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 10px;
+    }
+
+    .game-cover {
+        padding: 8px;
+    }
+
+    .game-info {
+        padding: 9px;
+    }
+
+    .game-title {
+        font-size: 12px;
+    }
+
+    .play-btn {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .player-brand {
+        display: none;
+    }
+
+    .player-btn {
+        flex: 1;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header id="header">
+
+    <div class="logo-row">
+        <span class="logo-icon">🎮</span>
+        <div class="logo">UniversalGMS</div>
+    </div>
+
+    <div class="subtitle">
+        
+    </div>
+
+    <div class="controls">
+        <div class="search-container">
+
+            <span class="search-icon">
+                🔍
+            </span>
+
+            <input
+                id="search"
+                type="search"
+                placeholder="Search games..."
+                autocomplete="off"
+            >
+
+        </div>
+    </div>
+
+</header>
+
+
+<section
+    class="library-header"
+    id="library-header"
+>
+
+    <div class="library-title-section">
+
+        <div class="library-icon">
+            🎮
+        </div>
+
+        <div>
+
+            <div class="library-title">
+                Games
+            </div>
+
+        </div>
+
+    </div>
+
+    <div id="status">
+
+        <span class="loading-ring"></span>
+
+        Loading...
+
+    </div>
+
+</section>
+
+
+<nav class="library-tabs" aria-label="Game library">
+    <button class="library-tab active" id="all-games-tab" type="button" aria-pressed="true">🎮 All Games</button>
+    <button class="library-tab" id="favorites-tab" type="button" aria-pressed="false">⭐ Favorites <span id="favorites-count"></span></button>
+</nav>
+
+<main id="game-grid"></main>
+
+
+<section id="player-container">
+
+    <div class="player-bar">
+
+        <div class="player-brand">
+
+            🎮
+
+            <span class="player-brand-name">
+                UniversalGMS
+            </span>
+
+            <span
+                class="player-game-name"
+                id="player-game-name"
+            ></span>
+
+        </div>
+
+        <button
+            class="player-btn"
+            id="exit-button"
+            type="button"
+        >
+            ← Exit
+        </button>
+
+        <button
+            class="player-btn"
+            id="fullscreen-button"
+            type="button"
+        >
+            ⛶ Fullscreen
+        </button>
+
+    </div>
+
+    <iframe
+        id="game-frame"
+        title="UniversalGMS Game Player"
+        allow="fullscreen; autoplay; gamepad"
+        allowfullscreen
+    ></iframe>
+
+</section>
+
+
+<script>
+
+let allGames = [];
+let activeTab = "all";
+let favoriteIds = loadFavoriteIds();
+
+function gameKey(game) {
+    return String(game.id ?? game.url ?? game.name);
+}
+
+function loadFavoriteIds() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("universalgms-favorites") || "[]");
+        return new Set(Array.isArray(saved) ? saved.map(String) : []);
+    } catch (error) {
+        return new Set();
+    }
+}
+
+function saveFavoriteIds() {
+    try {
+        localStorage.setItem("universalgms-favorites", JSON.stringify([...favoriteIds]));
+    } catch (error) {
+        console.warn("Could not save favorites:", error);
+    }
+}
+
+function updateFavoritesCount() {
+    const count = document.getElementById("favorites-count");
+    if (count) count.textContent = favoriteIds.size ? `(${favoriteIds.size})` : "";
+}
+
+function renderCurrentGames() {
+    const query = document.getElementById("search").value.trim().toLowerCase();
+    const source = activeTab === "favorites"
+        ? allGames.filter(game => favoriteIds.has(gameKey(game)))
+        : allGames;
+    const filtered = source.filter(game => game.name.toLowerCase().includes(query));
+    renderGames(filtered);
+    updateGameCount(filtered.length, Boolean(query) || activeTab === "favorites");
+    const heading = document.querySelector(".library-title");
+    if (heading) heading.textContent = activeTab === "favorites" ? "Favorites" : "Games";
+}
+
+function toggleFavorite(game) {
+    const key = gameKey(game);
+    if (favoriteIds.has(key)) favoriteIds.delete(key);
+    else favoriteIds.add(key);
+    saveFavoriteIds();
+    updateFavoritesCount();
+    renderCurrentGames();
+}
+
+
+/* STATUS */
+
+function setStatus(text, loading = false) {
+
+    const status =
+        document.getElementById("status");
+
+    if (!status) return;
+
+    if (loading) {
+
+        status.innerHTML =
+            '<span class="loading-ring"></span>' +
+            escapeHTML(text);
+
+    } else {
+
+        status.textContent = text;
+
+    }
+}
+
+
+/* LOAD GAMES */
+
+async function loadGames() {
+
+    try {
+
+        setStatus("Loading...", true);
+
+        const response =
+            await fetch("/api/games");
+
+        if (!response.ok) {
+            throw new Error(
+                `API Error ${response.status}`
+            );
+        }
+
+        const games =
+            await response.json();
+
+        allGames =
+            Array.isArray(games)
+                ? games
+                : [];
+
+        allGames.sort(
+            (a, b) =>
+                a.name.localeCompare(b.name)
         );
 
-        renderGames(filtered);
-        updateGameCount(filtered.length, Boolean(query) || activeTab === "favorites");
-    });
+        updateGameCount(
+            allGames.length,
+            false
+        );
 
+        updateFavoritesCount();
+        renderCurrentGames();
+
+    } catch (error) {
+
+        console.error(
+            "UniversalGMS loading error:",
+            error
+        );
+
+        setStatus("Load failed");
+
+        renderError(error.message);
+
+    }
+}
+
+
+/* GAME COUNT */
+
+function updateGameCount(amount, searching) {
+
+    if (searching) {
+
+        setStatus(
+            `${amount} ${
+                amount === 1
+                    ? "result"
+                    : "results"
+            }`
+        );
+
+        return;
+    }
+
+    setStatus(
+        `${amount} ${
+            amount === 1
+                ? "game"
+                : "games"
+        }`
+    );
+}
+
+
+/* CREATE CARD */
+
+function createGameCard(game, index) {
+
+    const card =
+        document.createElement("article");
+
+    card.className = "game-card";
+
+
+    const coverContainer =
+        document.createElement("div");
+
+    coverContainer.className =
+        "cover-container";
+    const favoriteButton = document.createElement("button");
+    favoriteButton.type = "button";
+    favoriteButton.className = "favorite-btn";
+    const isFavorite = favoriteIds.has(gameKey(game));
+    favoriteButton.textContent = isFavorite ? "★" : "☆";
+    favoriteButton.classList.toggle("is-favorite", isFavorite);
+    favoriteButton.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
+    favoriteButton.setAttribute("aria-pressed", String(isFavorite));
+    favoriteButton.addEventListener("click", function (event) {
+        event.stopPropagation();
+        toggleFavorite(game);
+    });
+    coverContainer.appendChild(favoriteButton);
+
+
+
+    const fallback =
+        document.createElement("div");
+
+    fallback.className =
+        "cover-fallback";
+
+    fallback.textContent = "🎮";
+
+
+    if (game.cover) {
+
+        const image =
+            document.createElement("img");
+
+        image.className =
+            "game-cover";
+
+        image.src =
+            game.cover;
+
+        image.alt =
+            `${game.name} cover`;
+
+        image.loading =
+            "lazy";
+
+        image.addEventListener(
+            "error",
+            function () {
+
+                image.remove();
+
+                fallback.style.display =
+                    "flex";
+
+            }
+        );
+
+        coverContainer.appendChild(
+            image
+        );
+
+    } else {
+
+        fallback.style.display =
+            "flex";
+
+    }
+
+
+    coverContainer.appendChild(
+        fallback
+    );
+
+
+    const gameInfo =
+        document.createElement("div");
+
+    gameInfo.className =
+        "game-info";
+
+
+    const title =
+        document.createElement("div");
+
+    title.className =
+        "game-title";
+
+    title.textContent =
+        game.name;
+
+    title.title =
+        game.name;
+
+
+    const play =
+        document.createElement("button");
+
+    play.className =
+        "play-btn";
+
+    play.type =
+        "button";
+
+    play.textContent =
+        "Play";
+
+    play.addEventListener(
+        "click",
+        function () {
+            playGame(game);
+        }
+    );
+
+
+    gameInfo.appendChild(title);
+    gameInfo.appendChild(play);
+
+    card.appendChild(
+        coverContainer
+    );
+
+    card.appendChild(
+        gameInfo
+    );
+
+    return card;
+}
+
+
+/* RENDER */
+
+function renderGames(games) {
+
+    const grid =
+        document.getElementById(
+            "game-grid"
+        );
+
+    grid.replaceChildren();
+
+
+    if (games.length === 0) {
+
+        const isFavorites = activeTab === "favorites";
+        grid.innerHTML = `
+            <div class="empty-message">
+
+                <div class="empty-icon">
+                    ${isFavorites ? "⭐" : "🎮"}
+                </div>
+
+                <div class="empty-title">
+                    ${isFavorites ? "No favorites yet" : "No games found"}
+                </div>
+
+                <div class="empty-description">
+                    ${isFavorites ? "Tap the star on any game to save it here." : "Try a different search."}
+                </div>
+
+            </div>
+        `;
+
+        return;
+    }
+
+
+    const fragment =
+        document.createDocumentFragment();
+
+
+    games.forEach(
+        (game, index) => {
+
+            fragment.appendChild(
+                createGameCard(
+                    game,
+                    index
+                )
+            );
+
+        }
+    );
+
+
+    grid.appendChild(fragment);
+}
+
+
+/* ERROR */
+
+function renderError(message) {
+
+    const grid =
+        document.getElementById(
+            "game-grid"
+        );
+
+    grid.innerHTML = `
+        <div class="empty-message">
+
+            <div class="empty-icon">
+                ⚠️
+            </div>
+
+            <div class="empty-title">
+                Couldn't load games
+            </div>
+
+            <div class="empty-description">
+                ${escapeHTML(message)}
+            </div>
+
+        </div>
+    `;
+}
+
+
+/* PLAY */
+
+function playGame(game) {
+
+    if (!game || !game.url) {
+        return;
+    }
+
+    document
+        .getElementById("header")
+        .style.display =
+        "none";
+
+    document
+        .getElementById("library-header")
+        .style.display =
+        "none";
+
+    document
+        .getElementById("game-grid")
+        .style.display =
+        "none";
+
+    document
+        .getElementById("player-container")
+        .style.display =
+        "flex";
+
+
+    document
+        .getElementById("player-game-name")
+        .textContent =
+        `• ${game.name}`;
+
+
+    document
+        .getElementById("game-frame")
+        .src =
+        game.url;
+
+
+    document.body.style.overflow =
+        "hidden";
+}
+
+
+/* EXIT */
+
+function exitGame() {
+
+    document
+        .getElementById("game-frame")
+        .src =
+        "about:blank";
+
+
+    document
+        .getElementById("player-container")
+        .style.display =
+        "none";
+
+
+    document
+        .getElementById("header")
+        .style.display =
+        "block";
+
+
+    document
+        .getElementById("library-header")
+        .style.display =
+        "flex";
+
+
+    document
+        .getElementById("game-grid")
+        .style.display =
+        "grid";
+
+
+    document.body.style.overflow =
+        "";
+
+    window.scrollTo(0, 0);
+}
+
+
+/* FULLSCREEN */
+
+async function fullscreenGame() {
+
+    const frame =
+        document.getElementById(
+            "game-frame"
+        );
+
+    try {
+
+        if (document.fullscreenElement) {
+
+            await document.exitFullscreen();
+
+            return;
+        }
+
+        if (frame.requestFullscreen) {
+
+            await frame.requestFullscreen();
+
+        } else if (
+            frame.webkitRequestFullscreen
+        ) {
+
+            frame.webkitRequestFullscreen();
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Fullscreen failed:",
+            error
+        );
+
+    }
+}
+
+
+/* SEARCH */
+document
+    .getElementById("search")
+    .addEventListener("input", renderCurrentGames);
+
+/* LIBRARY TABS */
 document.getElementById("all-games-tab").addEventListener("click", function () {
-    setActiveTab("all");
+    activeTab = "all";
+    this.classList.add("active");
+    this.setAttribute("aria-pressed", "true");
+    const favoritesTab = document.getElementById("favorites-tab");
+    favoritesTab.classList.remove("active");
+    favoritesTab.setAttribute("aria-pressed", "false");
+    renderCurrentGames();
 });
 
 document.getElementById("favorites-tab").addEventListener("click", function () {
-    setActiveTab("favorites");
+    activeTab = "favorites";
+    this.classList.add("active");
+    this.setAttribute("aria-pressed", "true");
+    const allTab = document.getElementById("all-games-tab");
+    allTab.classList.remove("active");
+    allTab.setAttribute("aria-pressed", "false");
+    renderCurrentGames();
 });
 
 
